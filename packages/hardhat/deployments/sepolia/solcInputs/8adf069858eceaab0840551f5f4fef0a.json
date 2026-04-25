@@ -1,0 +1,36 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "contracts/YourContract.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity >=0.8.0 <0.9.0;\n\ncontract TipJarPlus {\n    address public owner;\n\n    struct Tip {\n        address tipper;\n        uint256 amount;\n        string message;\n        uint256 timestamp;\n    }\n\n    Tip[] private tips;\n\n    mapping(address => uint256) public totalTippedBy;\n\n    uint256 public totalTipsReceived;\n    uint256 public totalTipsCount;\n\n    event TipReceived(address indexed tipper, uint256 amount, string message, uint256 timestamp);\n\n    event TipWithdrawn(address indexed owner, uint256 amount);\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"Only the owner can call this function.\");\n        _;\n    }\n\n    constructor(address _owner) {\n        owner = _owner;\n    }\n\n    function tip(string memory _message) public payable {\n        require(msg.value > 0, \"You must send a tip to use this function.\");\n\n        tips.push(Tip({ tipper: msg.sender, amount: msg.value, message: _message, timestamp: block.timestamp }));\n\n        totalTippedBy[msg.sender] += msg.value;\n        totalTipsReceived += msg.value;\n        totalTipsCount += 1;\n\n        emit TipReceived(msg.sender, msg.value, _message, block.timestamp);\n    }\n\n    function withdrawTips() public onlyOwner {\n        uint256 contractBalance = address(this).balance;\n        require(contractBalance > 0, \"There are no tips to withdraw.\");\n\n        (bool success, ) = payable(owner).call{ value: contractBalance }(\"\");\n        require(success, \"Transfer failed.\");\n\n        emit TipWithdrawn(owner, contractBalance);\n    }\n\n    function getBalance() public view returns (uint256) {\n        return address(this).balance;\n    }\n\n    function getTipsCount() public view returns (uint256) {\n        return tips.length;\n    }\n\n    function getTip(uint256 _index) public view returns (address, uint256, string memory, uint256) {\n        require(_index < tips.length, \"Invalid tip index.\");\n\n        Tip memory t = tips[_index];\n        return (t.tipper, t.amount, t.message, t.timestamp);\n    }\n\n    function getAllTips() public view returns (Tip[] memory) {\n        return tips;\n    }\n\n    function getTotalTippedBy(address _user) public view returns (uint256) {\n        return totalTippedBy[_user];\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "evm.methodIdentifiers",
+          "metadata",
+          "devdoc",
+          "userdoc",
+          "storageLayout",
+          "evm.gasEstimates"
+        ],
+        "": [
+          "ast"
+        ]
+      }
+    },
+    "metadata": {
+      "useLiteralContent": true
+    }
+  }
+}
